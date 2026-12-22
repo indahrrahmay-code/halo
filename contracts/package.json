@@ -9,6 +9,7 @@
     "export-abi": "hardhat compile && node scripts/export-abi.mjs",
     "node": "hardhat node",
     "demo:local": "hardhat run scripts/demo-local.ts --network localhost",
+    "demo:alur": "hardhat run scripts/demo-alur.ts --network localhost",
     "deploy:sepolia": "hardhat run scripts/deploy.ts --network sepolia"
   },
   "devDependencies": {

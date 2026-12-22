@@ -36,6 +36,7 @@ Perintah lain:
 | Perintah | Fungsi |
 |---|---|
 | `npm run node` | Menjalankan blockchain lokal di `http://127.0.0.1:8545` |
+| `npm run demo:alur` | Menjalankan satu alur lengkap otomatis di blockchain lokal (tanpa MetaMask) |
 | `npm run demo:local` | (terminal kedua) deploy ke blockchain lokal + isi 7 lot contoh + tulis `web/.env.local` |
 | `npm run deploy:sepolia` | Deploy ke Sepolia (lihat README utama) |
 | `npm run export-abi` | Jalankan setelah mengubah kontrak, supaya website memakai ABI terbaru |

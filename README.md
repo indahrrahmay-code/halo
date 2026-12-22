@@ -74,6 +74,10 @@ cd web
 npm run dev        # buka http://localhost:3000
 ```
 
+**Tanpa MetaMask:** jalankan `npm run demo:alur` di Terminal 2 (folder `contracts`). Perintah ini menjalankan satu alur lengkap
+otomatis memakai akun uji, dari daftar lot sampai dana cair, dan mencetak alamat halaman lot untuk ditonton di browser.
+Boleh diulang; setiap kali membuat lot baru.
+
 Supaya MetaMask bisa bertransaksi di blockchain lokal:
 
 1. Tambahkan jaringan di MetaMask: RPC `http://127.0.0.1:8545`, Chain ID `31337`, simbol `ETH`.
