@@ -1,0 +1,14 @@
+# Rahasia: JANGAN pernah commit file .env (berisi private key & RPC)
+.env
+.env.*
+!.env.example
+
+node_modules/
+.next/
+out/
+coverage/
+artifacts/
+cache/
+typechain-types/
+.DS_Store
+*.log

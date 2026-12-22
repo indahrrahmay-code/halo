@@ -1,0 +1,13 @@
+DOKUMEN CONTOH - DATA SIMULASI, BUKAN DOKUMEN NYATA
+Proyek mata kuliah Blockchain: NusaBean
+
+Jenis      : Sertifikat asal lot (simulasi)
+ID lot     : NB-2026-001
+Varietas   : Arabika
+Asal       : Gayo, Aceh
+Berat      : 1.200 kg
+Koperasi   : Koperasi Simulasi Gayo
+Tanggal    : 08 Desember 2026
+
+File ini dipakai untuk mencoba fitur "hash dokumen".
+Hanya hash SHA-256 file ini yang dicatat di blockchain.

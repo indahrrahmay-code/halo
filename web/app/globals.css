@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+/* Palet NusaBean (lihat slide 10 sketsa). Nama warna dipakai sebagai kelas Tailwind,
+   contoh: bg-leaf, text-espresso, border-line. */
+@theme {
+  --color-espresso: #2b1d14; /* teks utama */
+  --color-roast: #6b4e3d; /* teks sekunder hangat */
+  --color-leaf: #2f6b4f; /* tombol utama, sukses */
+  --color-leaf-dark: #24543e;
+  --color-caramel: #c8873a; /* sorotan, status berjalan */
+  --color-cherry: #b23a48; /* sengketa, peringatan */
+  --color-link: #3b6ea5; /* tautan */
+  --color-muted: #6f757a; /* teks abu */
+  --color-line: #d5d9dc; /* garis */
+  --color-panel: #f1f3f2; /* latar panel */
+
+  --font-sans: "Calibri", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-serif: "Cambria", Georgia, "Times New Roman", serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Courier New", monospace;
+}
+
+body {
+  background: #ffffff;
+  color: var(--color-espresso);
+}

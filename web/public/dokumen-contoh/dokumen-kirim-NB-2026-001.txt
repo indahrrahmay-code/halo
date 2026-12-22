@@ -1,0 +1,11 @@
+DOKUMEN CONTOH - DATA SIMULASI, BUKAN DOKUMEN NYATA
+Proyek mata kuliah Blockchain: NusaBean
+
+Jenis          : Dokumen pengiriman (simulasi bill of lading)
+ID lot         : NB-2026-001
+Pelabuhan muat : Belawan (simulasi)
+Tujuan         : Pembeli simulasi
+Jumlah karung  : 20 x 60 kg
+Tanggal kirim  : 08 Desember 2026
+
+Hanya hash SHA-256 file ini yang dicatat di blockchain.
