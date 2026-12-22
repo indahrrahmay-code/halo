@@ -12,3 +12,6 @@ cache/
 typechain-types/
 .DS_Store
 *.log
+
+# Hasil deploy ke blockchain lokal (berubah setiap kali node diulang)
+contracts/deployments/localhost.json

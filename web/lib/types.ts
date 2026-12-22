@@ -1,58 +1,58 @@
-// Tipe data yang dipakai di seluruh website.
-// Di Fase 1 semua data berasal dari lib/mock.ts.
-// Di Fase 3 bentuk data yang sama akan dibaca dari smart contract.
+// Tipe data yang dibaca dari smart contract NusaBeanEscrow.
 
-export type TradeStatus =
-  | "Created"
-  | "Funded"
-  | "Attested"
-  | "Shipped"
-  | "Released"
-  | "Disputed"
-  | "Refunded";
+import type { Address, Hex } from "viem";
 
-/** Peran yang dikenali dari alamat wallet. "tamu" = wallet tanpa peran. */
-export type Role = "koperasi" | "qgrader" | "pembeli" | "tamu";
+/** Urutan sama dengan enum Status di kontrak. */
+export const STATUSES = ["Created", "Funded", "Attested", "Shipped", "Released", "Disputed", "Refunded"] as const;
+export type TradeStatus = (typeof STATUSES)[number];
 
-/** Tiga pihak yang boleh menandatangani atestasi mutu. */
-export type Signer = "koperasi" | "qgrader" | "pembeli";
+/** Urutan sama dengan enum Signer di kontrak. */
+export const SIGNERS = ["koperasi", "qgrader", "pembeli"] as const;
+export type Signer = (typeof SIGNERS)[number];
 
-export interface Lot {
-  id: string; // contoh: NB-2026-001
-  variety: string; // Arabika / Robusta
-  origin: string; // daerah asal
-  weightKg: number;
-  cooperative: string; // nama koperasi (simulasi)
-  owner: `0x${string}`; // alamat wallet koperasi
-  metadataHash: `0x${string}`; // hash dokumen lot, satu-satunya yang dicatat on-chain
-  registeredAt: string; // teks waktu siap tampil
-  tradeId?: number;
+/** Peran wallet. "pembeli" = wallet apa saja yang terhubung (pembeli ditunjuk per trade). */
+export type Role = "koperasi" | "qgrader" | "arbiter" | "pembeli";
+
+export interface Attestation {
+  seat: Signer;
+  signer: Address;
+  scoreHash: Hex;
+  at: number; // unix detik
 }
 
 export interface Trade {
-  id: number;
+  id: bigint;
+  lotKey: Hex;
   lotId: string;
-  seller: `0x${string}`;
-  buyer: `0x${string}`;
-  amount: number; // dalam mUSDC (token uji)
+  seller: Address;
+  buyer: Address;
+  amount: bigint; // satuan terkecil token (6 desimal)
+  fundingDeadline: number;
+  attestDeadline: number; // 0 = belum didanai
+  confirmDeadline: number; // 0 = dokumen kirim belum dicatat
+  shipmentHash: Hex;
   status: TradeStatus;
-  attestDeadline?: string;
-  confirmDeadline?: string;
-  shipmentHash?: `0x${string}`;
+  attestationCount: number;
+  receiptConfirmed: boolean;
+  attestations: Attestation[];
 }
 
-export interface Attestation {
-  lotId: string;
-  signer: Signer;
-  address: `0x${string}`;
-  scoreHash: `0x${string}`;
-  at: string;
+export interface Lot {
+  id: string;
+  key: Hex;
+  owner: Address;
+  metadataHash: Hex;
+  registeredAt: number;
+  activeTradeId: bigint;
+  trade?: Trade;
 }
 
 export interface LotEvent {
-  lotId: string;
-  at: string;
+  lotKey: Hex;
   label: string;
   by: string;
-  txHash: `0x${string}`;
+  blockNumber: bigint;
+  logIndex: number;
+  txHash: Hex;
+  at?: number;
 }

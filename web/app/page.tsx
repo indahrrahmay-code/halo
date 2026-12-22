@@ -1,6 +1,6 @@
-import { LotSearch } from "@/components/lot-search";
 import { BeanIcon } from "@/components/header";
-import { LOTS } from "@/lib/mock";
+import { LotList } from "@/components/lot-list";
+import { LotSearch } from "@/components/lot-search";
 
 export default function Beranda() {
   return (
@@ -33,9 +33,9 @@ export default function Beranda() {
         <h2 className="font-serif text-lg font-bold">Cek lot</h2>
         <p className="mb-3 text-sm text-muted">Tanpa wallet. Ketik ID lot, atau pindai QR pada label karung dengan kamera HP.</p>
         <LotSearch />
-        <p className="mt-3 text-xs text-muted">
-          Contoh ID: {LOTS.slice(0, 3).map((l) => l.id).join(", ")}
-        </p>
+        <div className="mt-3">
+          <LotList limit={3} compact />
+        </div>
       </section>
 
       {/* Cara kerja */}

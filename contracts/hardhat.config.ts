@@ -1,3 +1,5 @@
+// Membaca file .env (jika ada) ke process.env. File .env TIDAK pernah di-commit.
+import "dotenv/config";
 import hardhatToolboxViemPlugin from "@nomicfoundation/hardhat-toolbox-viem";
 import { configVariable, defineConfig } from "hardhat/config";
 
@@ -18,6 +20,12 @@ export default defineConfig({
       type: "edr-simulated",
       chainType: "l1",
     },
+    // Node lokal dari `npx hardhat node`, untuk mencoba website tanpa Sepolia.
+    localhost: {
+      type: "http",
+      chainType: "l1",
+      url: "http://127.0.0.1:8545",
+    },
     // Sepolia testnet. Nilai diambil dari variabel lingkungan / file .env di Fase 3.
     // configVariable hanya dibaca saat jaringan ini dipakai, jadi tes lokal tetap jalan tanpa .env.
     sepolia: {
@@ -25,6 +33,12 @@ export default defineConfig({
       chainType: "l1",
       url: configVariable("SEPOLIA_RPC_URL"),
       accounts: [configVariable("SEPOLIA_PRIVATE_KEY")],
+    },
+  },
+  // Opsional: verifikasi kode sumber di Sepolia Etherscan (npx hardhat verify ...).
+  verify: {
+    etherscan: {
+      apiKey: configVariable("ETHERSCAN_API_KEY"),
     },
   },
 });

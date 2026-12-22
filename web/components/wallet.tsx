@@ -1,50 +1,77 @@
 "use client";
 
-// WALLET TIRUAN UNTUK FASE 1.
-// Belum ada MetaMask di sini. Tombol "Connect Wallet" membuka pilihan peran
-// supaya tim bisa menilai tampilan tiap dashboard.
-// Di Fase 3 komponen ini diganti dengan wagmi + MetaMask, dan peran dibaca dari
-// smart contract berdasarkan alamat wallet yang terhubung.
+// Status wallet yang terhubung (MetaMask lewat wagmi) dan peran yang dibaca dari kontrak.
 
-import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
-import { MOCK_ADDRESSES } from "@/lib/mock";
+import { useQuery } from "@tanstack/react-query";
+import { useSyncExternalStore } from "react";
+import type { Address } from "viem";
+import { useConnect, useConnection, useConnectors, useDisconnect, useSwitchChain } from "wagmi";
+import { escrowAbi } from "@/lib/abi";
+import { publicClient } from "@/lib/chain-data";
+import { CHAIN, ESCROW_ADDRESS, IS_CONFIGURED } from "@/lib/config";
 import type { Role } from "@/lib/types";
 
-interface WalletState {
-  address?: `0x${string}`;
-  role?: Role;
-  wrongNetwork: boolean;
-  connect: (role: Role) => void;
-  disconnect: () => void;
-  setWrongNetwork: (v: boolean) => void;
-}
-
-const WalletContext = createContext<WalletState | null>(null);
-
-export function WalletProvider({ children }: { children: ReactNode }) {
-  const [role, setRole] = useState<Role | undefined>();
-  const [wrongNetwork, setWrongNetwork] = useState(false);
-
-  const value = useMemo<WalletState>(
-    () => ({
-      role,
-      address: role ? MOCK_ADDRESSES[role] : undefined,
-      wrongNetwork,
-      connect: (r) => setRole(r),
-      disconnect: () => {
-        setRole(undefined);
-        setWrongNetwork(false);
-      },
-      setWrongNetwork,
-    }),
-    [role, wrongNetwork],
+async function fetchRoles(address: Address): Promise<Role[]> {
+  if (!ESCROW_ADDRESS) return [];
+  const c = { address: ESCROW_ADDRESS, abi: escrowAbi } as const;
+  const [k, q, a] = await Promise.all([
+    publicClient.readContract({ ...c, functionName: "KOPERASI_ROLE" }),
+    publicClient.readContract({ ...c, functionName: "QGRADER_ROLE" }),
+    publicClient.readContract({ ...c, functionName: "ARBITER_ROLE" }),
+  ]);
+  const [isK, isQ, isA] = await Promise.all(
+    [k, q, a].map((role) => publicClient.readContract({ ...c, functionName: "hasRole", args: [role, address] })),
   );
-
-  return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
+  const roles: Role[] = [];
+  if (isK) roles.push("koperasi");
+  if (isQ) roles.push("qgrader");
+  if (isA) roles.push("arbiter");
+  roles.push("pembeli"); // siapa saja bisa ditunjuk sebagai pembeli
+  return roles;
 }
 
-export function useWallet(): WalletState {
-  const ctx = useContext(WalletContext);
-  if (!ctx) throw new Error("useWallet harus dipakai di dalam WalletProvider");
-  return ctx;
+const noop = () => () => {};
+
+/** false saat render di server dan render pertama di browser, lalu true. */
+function useHydrated(): boolean {
+  return useSyncExternalStore(noop, () => true, () => false);
+}
+
+export function useWallet() {
+  const conn = useConnection();
+  // Wallet yang tersimpan di browser baru dipakai setelah halaman selesai dimuat,
+  // supaya tampilan awal sama dengan versi server (mencegah error "hydration").
+  const hydrated = useHydrated();
+  const address = hydrated ? conn.address : undefined;
+  const isConnected = hydrated && conn.isConnected;
+  const chainId = conn.chainId;
+  const connectors = useConnectors();
+  const connect = useConnect();
+  const disconnect = useDisconnect();
+  const switchChain = useSwitchChain();
+
+  const roles = useQuery({
+    queryKey: ["roles", address],
+    queryFn: () => fetchRoles(address!),
+    enabled: !!address && IS_CONFIGURED,
+  });
+
+  const injectedConnector = connectors[0];
+  return {
+    address,
+    isConnected,
+    roles: roles.data ?? [],
+    rolesLoading: roles.isLoading,
+    wrongNetwork: isConnected && chainId !== CHAIN.id,
+    connecting: connect.isPending,
+    connectError: connect.error,
+    connect: () => injectedConnector && connect.mutate({ connector: injectedConnector }),
+    disconnect: () => disconnect.mutate(),
+    switchToTarget: () => switchChain.mutate({ chainId: CHAIN.id }),
+  };
+}
+
+/** Peran utama untuk label di header. */
+export function primaryRole(roles: Role[]): Role | undefined {
+  return roles.find((r) => r !== "pembeli" && r !== "arbiter") ?? roles[0];
 }

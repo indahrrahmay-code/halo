@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Header } from "@/components/header";
 import { ToastProvider } from "@/components/toast";
-import { WalletProvider } from "@/components/wallet";
+import { Providers } from "@/components/providers";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -13,7 +13,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="id" className="h-full antialiased">
       <body className="flex min-h-full flex-col">
-        <WalletProvider>
+        <Providers>
           <ToastProvider>
             <Header />
             <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
@@ -22,7 +22,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               keuangan berizin.
             </footer>
           </ToastProvider>
-        </WalletProvider>
+        </Providers>
       </body>
     </html>
   );

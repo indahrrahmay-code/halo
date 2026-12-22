@@ -1,7 +1,8 @@
 // Komponen tampilan kecil yang dipakai di banyak halaman.
 
 import type { ReactNode } from "react";
-import { EXPLORER, MAIN_STEPS, MOCK_MODE, shortHex } from "@/lib/format";
+import { EXPLORER } from "@/lib/config";
+import { MAIN_STEPS, shortHex } from "@/lib/format";
 import type { Signer, TradeStatus } from "@/lib/types";
 
 type ButtonVariant = "primary" | "outline" | "danger";
@@ -77,21 +78,18 @@ export function Hash({ value }: { value: string }) {
   );
 }
 
-/**
- * Tautan ke Sepolia Etherscan.
- * Selama data masih tiruan (Fase 1), hash tidak ada di jaringan, jadi tautan dinonaktifkan.
- */
+/** Tautan ke Sepolia Etherscan. Di jaringan lokal tidak ada explorer, jadi hanya teks. */
 export function ExplorerLink({ type, value, children }: { type: "tx" | "address"; value: string; children?: ReactNode }) {
-  const label = children ?? `${shortHex(value)} ↗`;
-  if (MOCK_MODE) {
+  const label = children ?? `${shortHex(value)}${EXPLORER ? " ↗" : ""}`;
+  if (!EXPLORER) {
     return (
-      <span title="Tautan Etherscan aktif setelah terhubung ke Sepolia (Fase 3)" className="cursor-help font-mono text-[0.85em] text-link/60">
+      <span title={value} className="font-mono text-[0.85em] text-roast">
         {label}
       </span>
     );
   }
   return (
-    <a href={`${EXPLORER}/${type}/${value}`} target="_blank" rel="noreferrer" className="font-mono text-[0.85em] text-link underline">
+    <a href={`${EXPLORER}/${type}/${value}`} target="_blank" rel="noreferrer" title={value} className="font-mono text-[0.85em] text-link underline">
       {label}
     </a>
   );
@@ -167,5 +165,17 @@ export function PageTitle({ title, subtitle }: { title: string; subtitle?: strin
       <h1 className="font-serif text-2xl font-bold sm:text-3xl">{title}</h1>
       {subtitle && <p className="mt-1 text-muted">{subtitle}</p>}
     </div>
+  );
+}
+
+export function Loading({ text = "Membaca data dari blockchain…" }: { text?: string }) {
+  return <p className="animate-pulse text-sm text-muted">{text}</p>;
+}
+
+export function ErrorBox({ error }: { error: unknown }) {
+  return (
+    <Notice tone="warn">
+      Gagal membaca data dari blockchain. Periksa koneksi internet atau alamat RPC. ({error instanceof Error ? error.message.slice(0, 160) : String(error)})
+    </Notice>
   );
 }

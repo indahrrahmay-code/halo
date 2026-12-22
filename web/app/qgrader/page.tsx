@@ -2,11 +2,14 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import type { Hex } from "viem";
 import { sha256Hex } from "@/components/file-hash";
-import { RoleGate } from "@/components/role-gate";
-import { useMockTx } from "@/components/toast";
-import { Button, Card, Notice, PageTitle, SignerDots, StatusBadge } from "@/components/ui";
-import { getAttestations, getTrade, LOTS } from "@/lib/mock";
+import { RoleGate } from "@/components/gates";
+import { useTx } from "@/components/tx";
+import { Button, Card, ErrorBox, Loading, Notice, PageTitle, SignerDots, StatusBadge } from "@/components/ui";
+import { useWallet } from "@/components/wallet";
+import { formatCountdown, formatTime } from "@/lib/format";
+import { useNow, useSnapshot } from "@/lib/hooks";
 
 export default function QGraderPage() {
   return (
@@ -20,13 +23,30 @@ export default function QGraderPage() {
 }
 
 function QGraderDashboard() {
-  // Antrean: lot yang trade-nya sudah didanai dan Q-grader belum menandatangani.
-  const queue = LOTS.filter((l) => {
-    const t = getTrade(l.tradeId);
-    return t?.status === "Funded" && !getAttestations(l.id).some((a) => a.signer === "qgrader");
+  const { address } = useWallet();
+  const snap = useSnapshot();
+  const now = useNow();
+  const [selected, setSelected] = useState<string | undefined>();
+
+  if (snap.isLoading) return <Loading />;
+  if (snap.error) return <ErrorBox error={snap.error} />;
+  const me = address!.toLowerCase();
+  const lots = snap.data?.lots ?? [];
+
+  // Antrean: trade sudah didanai, tenggat belum lewat, kursi Q-grader masih kosong,
+  // dan wallet ini bukan penjual/pembeli trade tersebut.
+  const queue = lots.filter((l) => {
+    const t = l.trade;
+    return (
+      t?.status === "Funded" &&
+      now <= t.attestDeadline &&
+      !t.attestations.some((a) => a.seat === "qgrader") &&
+      t.seller.toLowerCase() !== me &&
+      t.buyer.toLowerCase() !== me
+    );
   });
-  const done = LOTS.filter((l) => getAttestations(l.id).some((a) => a.signer === "qgrader"));
-  const [selected, setSelected] = useState(queue[0]?.id);
+  const done = (snap.data?.trades ?? []).filter((t) => t.attestations.some((a) => a.seat === "qgrader" && a.signer.toLowerCase() === me));
+  const current = queue.find((l) => l.id === selected) ?? queue[0];
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
@@ -35,20 +55,20 @@ function QGraderDashboard() {
           {queue.length === 0 && <p className="text-sm text-muted">Tidak ada lot dalam antrean.</p>}
           <ul className="space-y-3">
             {queue.map((l) => {
-              const t = getTrade(l.tradeId)!;
-              const active = l.id === selected;
+              const t = l.trade!;
+              const active = l.id === current?.id;
               return (
                 <li key={l.id}>
                   <button
                     onClick={() => setSelected(l.id)}
                     className={`w-full rounded-lg border p-4 text-left ${active ? "border-2 border-leaf" : "border-line hover:border-muted"}`}
                   >
-                    <div className="font-semibold">
-                      {l.id} · {l.variety} {l.origin}
+                    <div className="font-semibold">{l.id}</div>
+                    <div className="mt-1 text-xs text-muted">
+                      Tenggat atestasi {formatTime(t.attestDeadline)} · sisa {formatCountdown(t.attestDeadline - now)}
                     </div>
-                    <div className="mt-1 text-xs text-muted">Tenggat atestasi: {t.attestDeadline}</div>
                     <div className="mt-3">
-                      <SignerDots signed={getAttestations(l.id).map((a) => a.signer)} />
+                      <SignerDots signed={t.attestations.map((a) => a.seat)} />
                     </div>
                   </button>
                 </li>
@@ -57,30 +77,32 @@ function QGraderDashboard() {
           </ul>
         </Card>
         <Card title="Sudah Anda tanda tangani">
+          {done.length === 0 && <p className="text-sm text-muted">Belum ada.</p>}
           <ul className="divide-y divide-line text-sm">
-            {done.map((l) => (
-              <li key={l.id} className="flex items-center justify-between gap-3 py-2">
-                <Link href={`/lot/${l.id}`} className="text-link underline">
-                  {l.id} · {l.origin}
+            {done.map((t) => (
+              <li key={t.id.toString()} className="flex items-center justify-between gap-3 py-2">
+                <Link href={`/lot/${t.lotId}`} className="text-link underline">
+                  {t.lotId} · trade #{t.id.toString()}
                 </Link>
-                <StatusBadge status={getTrade(l.tradeId)?.status} />
+                <StatusBadge status={t.status} />
               </li>
             ))}
           </ul>
         </Card>
       </div>
 
-      {selected ? <ScoreForm key={selected} lotId={selected} /> : null}
+      {current ? <ScoreForm key={current.id} lotId={current.id} /> : null}
     </div>
   );
 }
 
 function ScoreForm({ lotId }: { lotId: string }) {
-  const mockTx = useMockTx();
+  const { run, busy } = useTx();
   const [form, setForm] = useState({ cupping: "84,50", moisture: "11,8", defects: "3", notes: "Fruity, clean cup" });
-  const [hash, setHash] = useState("");
+  const [hash, setHash] = useState<Hex | "">("");
 
   // Hash dihitung dari isi formulir. Skor lengkap tidak disimpan di blockchain, hanya hash-nya.
+  // Simpan salinan isian ini sendiri jika ingin membuktikan skor di kemudian hari.
   useEffect(() => {
     let cancelled = false;
     sha256Hex(JSON.stringify({ lotId, ...form })).then((h) => {
@@ -100,7 +122,7 @@ function ScoreForm({ lotId }: { lotId: string }) {
         className="mt-4 space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
-          mockTx(`Tanda tangani skor ${lotId}`);
+          if (hash) run(`Tanda tangani skor ${lotId}`, [{ contract: "escrow", functionName: "attest", args: [lotId, hash] }]);
         }}
       >
         <div className="grid grid-cols-2 gap-3">
@@ -114,7 +136,7 @@ function ScoreForm({ lotId }: { lotId: string }) {
           <div className="mt-1 break-all font-mono text-xs text-leaf">{hash || "menghitung…"}</div>
         </div>
         <p className="text-xs font-semibold text-cherry">Setelah ditandatangani, atestasi tidak dapat dihapus.</p>
-        <Button type="submit" className="w-full">
+        <Button type="submit" className="w-full" disabled={!hash || busy}>
           Tanda tangani skor
         </Button>
       </form>
